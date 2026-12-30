@@ -1,0 +1,60 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f4f3fa;--card:#fff;--ink:#17152b;--mut:#77748c;--ac:#5b4be1}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1b24;--ink:#fff;--mut:#9b98ad;--ac:#9a8cff;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui;padding:16px 16px 190px}
+h1{font-size:34px;margin:8px 0 14px}
+input{box-sizing:border-box;width:100%;border:0;border-radius:12px;padding:13px;background:var(--card);color:var(--ink);font:inherit;margin-bottom:10px}
+button{border:0;background:none;color:var(--ac);font:600 16px system-ui;padding:10px}
+.row{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid #8883}
+.row img{width:64px;height:48px;object-fit:cover;border-radius:8px}
+.mut{color:var(--mut);font-size:13px}
+#player{position:fixed;left:0;right:0;bottom:56px;background:var(--card);border-radius:20px 20px 0 0;padding:10px;display:none;align-items:center;gap:8px}
+#yt{width:200px;height:200px;flex:none}
+#now{font-weight:600;font-size:14px;max-height:60px;overflow:hidden}
+nav{position:fixed;left:0;right:0;bottom:0;height:56px;display:flex;background:var(--card)}
+nav button{flex:1}
+</style>
+<section id="home"><h1>PE Music</h1>
+<input id="q" type="search" placeholder="Sindu nama hari YouTube link ekak">
+<div id="msg" class="mut">Sindu nama hari YouTube link ekak hari gahala Enter obanna.</div>
+<div id="list"></div></section>
+<section id="about" hidden><h1>About</h1>
+<p>PE Music <span id="ver"></span></p>
+<input id="key" placeholder="YouTube Data API key">
+<button id="chk">Check for update</button><div id="up" class="mut"></div></section>
+<div id="player"><div id="yt"></div><div style="flex:1;min-width:0"><div id="now"></div>
+<button id="prev" aria-label="Previous">⏮</button><button id="pp" aria-label="Play or pause">⏯</button><button id="next" aria-label="Next">⏭</button></div></div>
+<nav><button onclick="tab(0)">Music</button><button onclick="tab(1)">About</button></nav>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+const V='1.0',$=i=>document.getElementById(i);let P,songs=[],cur=0;
+$('ver').textContent='version '+V;
+for(const k of['key']){$(k).value=localStorage[k]||'';$(k).oninput=e=>localStorage[k]=e.target.value.trim()}
+function tab(n){$('home').hidden=n==1;$('about').hidden=n==0}
+function show(){$('list').textContent='';songs.forEach((s,i)=>{const d=document.createElement('div');d.className='row';
+const im=new Image();im.src='https://i.ytimg.com/vi/'+s.id+'/default.jpg';const t=document.createElement('span');t.textContent=s.t;
+d.append(im,t);d.onclick=()=>play(i);$('list').append(d)})}
+function play(i){if(!window.YT||!YT.Player){$('msg').textContent='Player eka load wenne na. Internet eka balanna.';return}
+cur=(i+songs.length)%songs.length;const s=songs[cur];$('player').style.display='flex';$('now').textContent=s.t;
+if(P){P.loadVideoById&&P.loadVideoById(s.id);return}
+P=new YT.Player('yt',{width:200,height:200,videoId:s.id,playerVars:{playsinline:1,autoplay:1,origin:location.origin},
+events:{onStateChange:e=>{if(e.data==0)play(cur+1)},onError:()=>$('msg').textContent='Me video eka app eke play karanna denne na. Wena ekak thoranna.'}})}
+$('prev').onclick=()=>play(cur-1);$('next').onclick=()=>play(cur+1);
+$('pp').onclick=()=>P&&P.getPlayerState&&(P.getPlayerState()==1?P.pauseVideo():P.playVideo());
+$('q').onkeydown=async e=>{if(e.key!='Enter')return;const q=e.target.value.trim();if(!q)return;e.target.blur();
+const m=q.match(/(?:youtu\.be\/|[?&]v=|shorts\/)([\w-]{11})/);
+if(m){songs.push({id:m[1],t:'YouTube '+m[1]});show();play(songs.length-1);return}
+ 
+if(!localStorage.key){$('msg').textContent='Search karanna About eke API key eka danna.';return}
+$('msg').textContent='Hoyanawa...';
+try{const r=await(await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&videoCategoryId=10&maxResults=25&q='+encodeURIComponent(q)+'&key='+encodeURIComponent(localStorage.key))).json();
+if(r.error)throw 0;const x=document.createElement('textarea');
+songs=r.items.map(v=>{x.innerHTML=v.snippet.title;return{id:v.id.videoId,t:x.value}});show();$('msg').textContent=songs.length?'':'Sindu hambune na.'}
+catch(_){$('msg').textContent='Search eka fail una. API key eka saha internet eka balanna.'}};
+$('chk').onclick=async()=>{const u=$('up');u.textContent='Balanawa...';
+try{const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;
+const n=((await r.text()).match(/const V='([\d.]+)'/)||[])[1];if(!n)throw 0;
+if(n!==V){u.textContent='Update wenawa...';location.replace(location.pathname+'?v='+n)}else u.textContent='Oyage app eka aluthma eka.'}
+catch(_){u.textContent='Update check karanna bari una. Internet eka balanna.'}};
+</script>
